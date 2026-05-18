@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arduino Master Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gradient-text {
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .xp-bar-fill {
+            transition: width 0.5s ease-out;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .hidden { display: none; }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+            transition: all 0.3s;
+        }
+        
+        .btn-primary:hover {
+            opacity: 0.9;
+            transform: scale(1.05);
+        }
+
+        /* Simulasi Gambar Menggunakan SVG/Emoji */
+        .quiz-img-placeholder {
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.05);
+            border-radius: 1rem;
+            font-size: 4rem;
+            margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- 1. Halaman Awal (Welcome) -->
+    <div id="screen-welcome" class="max-w-2xl w-full text-center space-y-8 animate-fade-in">
+        <div class="space-y-4">
+            <h1 class="text-5xl font-extrabold gradient-text">ARDUINO MASTER</h1>
+            <p class="text-xl text-slate-400">Selamat datang di tantangan kuis simulasi WOKWI & MotoGP!</p>
+        </div>
+        <div class="glass p-8 rounded-3xl space-y-6">
+            <i class="fas fa-microchip text-6xl text-sky-400 animate-pulse"></i>
+            <div class="text-left space-y-2 text-sm text-slate-300">
+                <p><i class="fas fa-check text-green-400 mr-2"></i> 10 Misi Menantang</p>
+                <p><i class="fas fa-check text-green-400 mr-2"></i> 50 Pertanyaan Total</p>
+                <p><i class="fas fa-check text-green-400 mr-2"></i> Kumpulkan XP untuk naik Level</p>
+            </div>
+            <button onclick="goToScreen('screen-form')" class="btn-primary w-full py-4 rounded-xl font-bold text-lg">MULAI PETUALANGAN</button>
+        </div>
+    </div>
+
+    <!-- 2. Halaman Input Nama -->
+    <div id="screen-form" class="max-w-md w-full hidden">
+        <div class="glass p-8 rounded-3xl space-y-6 text-center">
+            <h2 class="text-2xl font-bold">Siapa Nama Anda?</h2>
+            <p class="text-slate-400">Nama ini akan digunakan dalam sertifikat misi.</p>
+            <input type="text" id="username" placeholder="Masukkan nama..." class="w-full bg-slate-800 border border-slate-700 p-4 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+            <button onclick="startGame()" class="btn-primary w-full py-4 rounded-xl font-bold">MASUK KE LOBI</button>
+        </div>
+    </div>
+
+    <!-- 3. Halaman Lobi Misi -->
+    <div id="screen-lobby" class="max-w-4xl w-full hidden">
+        <div class="flex justify-between items-center mb-8 bg-slate-800/50 p-4 rounded-2xl border border-slate-700">
+            <div>
+                <p class="text-xs text-slate-400 uppercase tracking-widest">Player</p>
+                <p id="display-name" class="font-bold text-xl text-sky-400">-</p>
+            </div>
+            <div class="text-right">
+                <p class="text-xs text-slate-400 uppercase tracking-widest">XP: <span id="display-xp">0</span></p>
+                <div class="w-32 h-3 bg-slate-700 rounded-full mt-1 overflow-hidden">
+                    <div id="xp-bar" class="xp-bar-fill h-full bg-sky-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="text-2xl font-bold mb-6 flex items-center">
+            <i class="fas fa-map-marked-alt mr-3 text-sky-500"></i> Pilih Misi
+        </h2>
+        
+        <div id="mission-grid" class="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <!-- Misi akan di-generate di sini -->
+        </div>
+    </div>
+
+    <!-- 4. Halaman Kuis -->
+    <div id="screen-quiz" class="max-w-2xl w-full hidden">
+        <div class="glass p-6 rounded-3xl relative overflow-hidden">
+            <!-- Progress Misi -->
+            <div class="flex justify-between items-center mb-6">
+                <span id="mission-title" class="text-sky-400 font-bold uppercase tracking-wider">MISI 1</span>
+                <span id="quiz-progress" class="text-sm bg-slate-800 px-3 py-1 rounded-full text-slate-400">1/5</span>
+            </div>
+
+            <!-- Area Gambar (SVG/Emoji Simulating Hardware) -->
+            <div id="quiz-image" class="quiz-img-placeholder">
+                <!-- Konten dinamis -->
+            </div>
+
+            <!-- Pertanyaan -->
+            <h3 id="quiz-question" class="text-xl font-semibold mb-8 text-center">Apa nama komponen ini?</h3>
+
+            <!-- Pilihan Jawaban -->
+            <div id="quiz-options" class="grid grid-cols-1 gap-4">
+                <!-- Tombol pilihan dinamis -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Halaman Hasil Misi -->
+    <div id="screen-result" class="max-w-md w-full hidden">
+        <div class="glass p-8 rounded-3xl text-center space-y-6">
+            <div class="text-6xl text-yellow-400"><i class="fas fa-trophy"></i></div>
+            <h2 class="text-3xl font-bold">Misi Selesai!</h2>
+            <div class="py-4">
+                <p class="text-slate-400">XP Didapat:</p>
+                <p class="text-4xl font-bold text-sky-400">+<span id="reward-xp">0</span> XP</p>
+            </div>
+            <button onclick="goToScreen('screen-lobby')" class="btn-primary w-full py-4 rounded-xl font-bold">KEMBALI KE LOBI</button>
+        </div>
+    </div>
+
+    <script>
+        // DATA GAME BERDASARKAN DOKUMEN
+        const gameData = [
+            {
+                mission: 1,
+                title: "Dasar Infrared",
+                quizzes: [
+                    { q: "Alat yang menggunakan sinar inframerah untuk kendali jarak jauh adalah?", a: ["Remote Infrared", "Bluetooth", "Wifi", "Kabel"], c: 0, img: "🎮" },
+                    { q: "Sensor penerima sinyal infrared disebut?", a: ["IR Transmitter", "IR Receiver", "Ultrasonic", "LDR"], c: 1, img: "📡" },
+                    { q: "Remote mengirim sinyal cahaya dalam bentuk?", a: ["Sinar Laser", "Sinar X", "Infrared", "Ultra violet"], c: 2, img: "🕯️" },
+                    { q: "Arduino memproses data setelah sinyal cahaya diubah menjadi?", a: ["Listrik AC", "Data Digital", "Suara", "Gerakan"], c: 1, img: "🔢" },
+                    { q: "Remote TV dan AC adalah contoh penggunaan teknologi?", a: ["Infrared", "Radio", "Magnet", "Baterai"], c: 0, img: "📺" }
+                ]
+            },
+            {
+                mission: 2,
+                title: "LCD & Komunikasi",
+                quizzes: [
+                    { q: "Berapa jumlah baris pada LCD 16x2?", a: ["1", "2", "16", "32"], c: 1, img: "📟" },
+                    { q: "Protokol komunikasi yang hanya butuh 2 kabel pada LCD ini?", a: ["SPI", "Serial", "I2C", "Parallel"], c: 2, img: "🔗" },
+                    { q: "Berapa jumlah karakter per baris pada LCD 16x2?", a: ["2", "8", "16", "32"], c: 2, img: "🔤" },
+                    { q: "Alamat default I2C LCD biasanya adalah?", a: ["0x00", "0x27 atau 0x3F", "0xFF", "0x12"], c: 1, img: "📍" },
+                    { q: "Fungsi lcd.backlight() adalah untuk?", a: ["Mematikan LCD", "Menghapus teks", "Menyalakan lampu latar", "Menulis pesan"], c: 2, img: "💡" }
+                ]
+            },
+            {
+                mission: 3,
+                title: "Logika Tombol 1",
+                quizzes: [
+                    { q: "Command HEX untuk tombol '1' pada remote sesuai modul?", a: ["0x18", "0x30", "0x08", "0x1C"], c: 1, img: "1️⃣" },
+                    { q: "Jika tombol 1 ditekan, LED 1 akan berkedip berapa kali?", a: ["2 kali", "4 kali", "10 kali", "1 kali"], c: 1, img: "✨" },
+                    { q: "Apa status awal LED sebelum tombol ditekan?", a: ["LOW (Mati)", "HIGH (Nyala)", "Berkedip", "Redup"], c: 0, img: "🌑" },
+                    { q: "Pesan apa yang muncul di baris 1 LCD saat tombol 1 ditekan?", a: ["Sistem Siap", "Tombol 1 ditekan", "LED Nyala", "Selesai"], c: 1, img: "💬" },
+                    { q: "Fungsi yang digunakan untuk jeda kedipan LED?", a: ["stop()", "wait()", "delay()", "pause()"], c: 2, img: "⏳" }
+                ]
+            },
+            {
+                mission: 4,
+                title: "Logika Tombol 2",
+                quizzes: [
+                    { q: "Command HEX untuk tombol '2' pada remote?", a: ["0x18", "0x30", "0x22", "0x44"], c: 0, img: "2️⃣" },
+                    { q: "Berapa lama LED 2 menyala saat tombol 2 ditekan?", a: ["500ms", "1 detik", "2 detik", "Selamanya"], c: 1, img: "⏱️" },
+                    { q: "Pin Arduino yang digunakan untuk LED 2 adalah?", a: ["Pin 3", "Pin 2", "Pin 5", "Pin 13"], c: 2, img: "📌" },
+                    { q: "Setelah aksi selesai, LCD akan menampilkan pesan?", a: ["Error", "Power Off", "Menunggu tombol", "Game Over"], c: 2, img: "🔄" },
+                    { q: "digitalWrite(LED_2_PIN, HIGH) artinya?", a: ["Mematikan LED", "Menyalakan LED", "Membaca LED", "Menghapus LED"], c: 1, img: "⚡" }
+                ]
+            },
+            {
+                mission: 5,
+                title: "Pembalap Ducati",
+                quizzes: [
+                    { q: "Siapa nama pembalap dari Ducati Lenovo Team?", a: ["Marc Marquez", "Fabio Quartararo", "Francesco Bagnaia", "Brad Binder"], c: 2, img: "🇮🇹" },
+                    { q: "Apa tugas tombol 1 dalam daftar pembalap?", a: ["Keluar", "Mundur", "Next / Maju", "Reset"], c: 2, img: "➡️" },
+                    { q: "Di mana daftar nama pembalap akan ditampilkan?", a: ["Serial Monitor", "LED", "LCD 16x2", "Smartphone"], c: 2, img: "📺" },
+                    { q: "Ducati Lenovo Team adalah kategori data?", a: ["Nama Pembalap", "Nama Tim", "Nomor Motor", "Warna Motor"], c: 1, img: "🛡️" },
+                    { q: "Berapa jumlah total data pembalap dalam tugas?", a: ["3", "5", "10", "22"], c: 1, img: "📊" }
+                ]
+            },
+            {
+                mission: 6,
+                title: "Pembalap Honda & Yamaha",
+                quizzes: [
+                    { q: "Siapa pembalap Repsol Honda Team dalam list?", a: ["Alex Rins", "Marc Marquez", "Joan Mir", "Luca Marini"], c: 1, img: "🇯🇵" },
+                    { q: "Fabio Quartararo berasal dari tim mana?", a: ["Ducati", "Honda", "Yamaha", "KTM"], c: 2, img: "🟦" },
+                    { q: "Apa nama tim lengkap Fabio?", a: ["Yamaha Factory", "Monster Energy Yamaha", "Petronas Yamaha", "Tech3 Yamaha"], c: 1, img: "🔋" },
+                    { q: "Jika ingin menampilkan pembalap sebelumnya, tekan tombol?", a: ["1", "2", "3", "Menu"], c: 1, img: "⬅️" },
+                    { q: "Warna khas tim Monster Energy Yamaha adalah?", a: ["Merah", "Oranye", "Biru-Hitam", "Hijau"], c: 2, img: "🎨" }
+                ]
+            },
+            {
+                mission: 7,
+                title: "KTM & Aprilia",
+                quizzes: [
+                    { q: "Siapa pembalap Red Bull KTM Factory Racing?", a: ["Jack Miller", "Brad Binder", "Pedro Acosta", "Dani Pedrosa"], c: 1, img: "🇦🇺" },
+                    { q: "Aleix Espargaro membela tim?", a: ["Ducati", "Aprilia Racing", "LCR Honda", "GasGas"], c: 1, img: "🇮🇹" },
+                    { q: "Brad Binder berasal dari tim pabrikan?", a: ["Jepang", "Italia", "Austria (KTM)", "Prancis"], c: 2, img: "🏍️" },
+                    { q: "Sistem navigasi daftar pembalap menggunakan konsep?", a: ["Array", "Random", "String", "Looping"], c: 0, img: "📑" },
+                    { q: "Urutan 'Mundur' berarti data dibaca dari?", a: ["Atas ke Bawah", "Tengah", "Bawah ke Atas", "Acak"], c: 2, img: "⬆️" }
+                ]
+            },
+            {
+                mission: 8,
+                title: "Simulasi WOKWI",
+                quizzes: [
+                    { q: "Apa alamat website simulator yang digunakan?", a: ["tinkercad.com", "wokwi.com", "arduino.cc", "github.com"], c: 1, img: "🌐" },
+                    { q: "Papan Arduino apa yang dipilih di awal proyek?", a: ["Mega", "Nano", "Uno", "ESP32"], c: 2, img: "🍱" },
+                    { q: "Library untuk sensor IR di Wokwi v4.x adalah?", a: ["LiquidCrystal", "IRremote.hpp", "Servo", "Wire"], c: 1, img: "📚" },
+                    { q: "Komponen apa yang menghubungkan antar perangkat?", a: ["Baterai", "Kabel Jumper", "Solder", "Lem"], c: 1, img: "🧶" },
+                    { q: "Simulator online memudahkan praktikum karena?", a: ["Gratis & Tanpa Alat Fisik", "Bisa bikin kopi", "Lebih berat", "Harus bayar"], c: 0, img: "💻" }
+                ]
+            },
+            {
+                mission: 9,
+                title: "Coding Logic",
+                quizzes: [
+                    { q: "Fungsi IrReceiver.decode() digunakan untuk?", a: ["Mengirim sinyal", "Membaca sinyal masuk", "Menghapus memori", "Reset Arduino"], c: 1, img: "🔍" },
+                    { q: "Apa perintah untuk membersihkan layar LCD?", a: ["lcd.delete()", "lcd.clear()", "lcd.reset()", "lcd.home()"], c: 1, img: "🧹" },
+                    { q: "Guna Serial.begin(9600) adalah untuk?", a: ["Menghidupkan LED", "Komunikasi Serial ke PC", "Mengatur jam", "Mematikan daya"], c: 1, img: "🔌" },
+                    { q: "IrReceiver.resume() berfungsi untuk?", a: ["Berhenti", "Menerima sinyal berikutnya", "Mengulang program", "Tidur"], c: 1, img: "⏯️" },
+                    { q: "Simbol 'HEX' dalam Serial.print data IR artinya?", a: ["Bilangan Bulat", "Bilangan Desimal", "Bilangan Heksadesimal", "Teks"], c: 2, img: "🔢" }
+                ]
+            },
+            {
+                mission: 10,
+                title: "Final Master",
+                quizzes: [
+                    { q: "Aspek penilaian tertinggi dalam tugas ini adalah?", a: ["Kerapihan", "Program Berjalan", "Kreativitas", "Tampilan"], c: 1, img: "💯" },
+                    { q: "Struktur data terbaik untuk menyimpan 5 pembalap?", a: ["Satu per satu", "Variabel terpisah", "Array", "Tidak disimpan"], c: 2, img: "📦" },
+                    { q: "I2C singkatan dari?", a: ["Inter-Integrated Circuit", "Internal I/O Connection", "Integrated Intel Card", "Indo Indonesia Club"], c: 0, img: "🧠" },
+                    { q: "Pin SDA dan SCL pada Arduino Uno biasanya di?", a: ["A0 & A1", "A4 & A5", "D0 & D1", "D12 & D13"], c: 1, img: "📍" },
+                    { q: "Setelah belajar ini, Anda memahami dasar...?", a: ["Memasak", "Internet of Things (IoT)", "Biologi", "Seni Lukis"], c: 1, img: "🚀" }
+                ]
+            }
+        ];
+
+        // State Game
+        let player = {
+            name: "",
+            xp: 0,
+            completedMissions: []
+        };
+        let currentMission = null;
+        let currentQuizIdx = 0;
+        let missionXp = 0;
+
+        // Navigasi Layar
+        function goToScreen(screenId) {
+            document.querySelectorAll('body > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        // Mulai Game
+        function startGame() {
+            const nameInput = document.getElementById('username').value;
+            if (!nameInput) return alert("Masukkan nama dulu!");
+            player.name = nameInput;
+            document.getElementById('display-name').innerText = player.name;
+            updateLobby();
+            goToScreen('screen-lobby');
+        }
+
+        // Update Tampilan Lobi
+        function updateLobby() {
+            document.getElementById('display-xp').innerText = player.xp;
+            const progress = (player.xp % 1000) / 10;
+            document.getElementById('xp-bar').style.width = progress + "%";
+
+            const grid = document.getElementById('mission-grid');
+            grid.innerHTML = '';
+
+            gameData.forEach((m, idx) => {
+                const isLocked = idx > 0 && !player.completedMissions.includes(idx);
+                const isDone = player.completedMissions.includes(idx + 1);
+                
+                const card = document.createElement('div');
+                card.className = `glass p-4 rounded-2xl text-center cursor-pointer card-hover border-2 ${isDone ? 'border-green-500' : (isLocked ? 'opacity-50 grayscale border-transparent' : 'border-sky-500 animate-pulse')}`;
+                card.onclick = () => { if (!isLocked) startMission(idx); };
+                
+                card.innerHTML = `
+                    <div class="text-xs text-slate-400 mb-1">MISI ${m.mission}</div>
+                    <div class="font-bold text-sm mb-2">${m.title}</div>
+                    <div class="text-2xl">${isDone ? '✅' : (isLocked ? '🔒' : '🎯')}</div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Mulai Misi
+        function startMission(idx) {
+            currentMission = gameData[idx];
+            currentQuizIdx = 0;
+            missionXp = 0;
+            showQuiz();
+            goToScreen('screen-quiz');
+        }
+
+        // Tampilkan Pertanyaan
+        function showQuiz() {
+            const quiz = currentMission.quizzes[currentQuizIdx];
+            document.getElementById('mission-title').innerText = `MISI ${currentMission.mission}: ${currentMission.title}`;
+            document.getElementById('quiz-progress').innerText = `${currentQuizIdx + 1}/5`;
+            document.getElementById('quiz-image').innerText = quiz.img;
+            document.getElementById('quiz-question').innerText = quiz.q;
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            quiz.a.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border border-slate-700 transition-all active:scale-95";
+                btn.innerHTML = `<span class="inline-block w-8 h-8 text-center leading-8 rounded-full bg-slate-700 mr-3 text-xs font-bold">${String.fromCharCode(65+i)}</span> ${opt}`;
+                btn.onclick = () => checkAnswer(i);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // Cek Jawaban
+        function checkAnswer(choice) {
+            const quiz = currentMission.quizzes[currentQuizIdx];
+            const options = document.getElementById('quiz-options').children;
+
+            if (choice === quiz.c) {
+                options[choice].classList.add('border-green-500', 'bg-green-500/20');
+                missionXp += 100;
+            } else {
+                options[choice].classList.add('border-red-500', 'bg-red-500/20');
+                options[quiz.c].classList.add('border-green-500', 'bg-green-500/10');
+            }
+
+            // Lock buttons
+            Array.from(options).forEach(btn => btn.disabled = true);
+
+            setTimeout(() => {
+                currentQuizIdx++;
+                if (currentQuizIdx < 5) {
+                    showQuiz();
+                } else {
+                    finishMission();
+                }
+            }, 1200);
+        }
+
+        // Selesai Misi
+        function finishMission() {
+            player.xp += missionXp;
+            if (!player.completedMissions.includes(currentMission.mission)) {
+                player.completedMissions.push(currentMission.mission);
+            }
+            document.getElementById('reward-xp').innerText = missionXp;
+            updateLobby();
+            goToScreen('screen-result');
+        }
+
+    </script>
+</body>
+</html>
